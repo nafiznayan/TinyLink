@@ -1,0 +1,25 @@
+{
+  "name": "tinylink",
+  "version": "1.0.0",
+  "description": "Production-grade URL shortener built with Node.js, Express, and Prisma. It allows users to create short links for long URLs, track click statistics, and manage their links through a user-friendly interface.",
+  "main": "index.js",
+  "scripts": {
+    "dev": "nodemon src/server.js",
+    "start": "node src/server.js"
+  },
+  "keywords": [],
+  "author": "Nafiz Bin Nayan",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@prisma/client": "^6.19.3",
+    "dotenv": "^18.0.1",
+    "express": "^5.2.1",
+    "router": "^2.2.0",
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14",
+    "prisma": "^6.12.0"
+  }
+}

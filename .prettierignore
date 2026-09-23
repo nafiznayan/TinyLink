@@ -1,0 +1,35 @@
+# Dependencies
+node_modules
+
+# Build output
+dist
+build
+*.js.map
+sasthotech-hospital-backend-v1.js
+
+# Coverage
+coverage
+
+# Prisma
+prisma/migrations
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# Logs
+*.log
+logs/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode
+.idea
+
+# Temporary files
+*.tmp
+*.temp

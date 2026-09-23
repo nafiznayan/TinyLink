@@ -1,33 +1,64 @@
-import env from "../../config/env.js";
-
-const errorHandler = (err, req, res, next) => {
-  console.error({
-    requestId: req.id,
-    error: err,
-  });
-
-  const statusCode = err.statusCode || 500;
-
-  const response = {
-    success: false,
-    error: {
-      code: err.code || "INTERNAL_SERVER_ERROR",
-      message:
-        statusCode >= 500 && env.nodeEnv === "production"
-          ? "Internal server error"
-          : err.message || "Internal server error",
-    },
-  };
-
-  if (err.details) {
-    response.error.details = err.details;
-  }
-
-  if (env.nodeEnv !== "production") {
-    response.error.stack = err.stack;
-  }
-
-  res.status(statusCode).json(response);
+const errorTypes = {
+  ValidationError: 422,
+  ZodError: 422,
+  JsonWebTokenError: 401,
+  TokenExpiredError: 401,
 };
 
-export default errorHandler;
+const errorMessages = {
+  TokenExpiredError: 'Token expired',
+};
+
+export const notFoundError = (req, res, next) => {
+  const error = new Error(`Route not found: ${req.method} ${req.originalUrl}`);
+
+  error.statusCode = 404;
+
+  next(error);
+};
+
+export const errorHandler = (error, req, res, next) => {
+  const statusCode =
+    res.statusCode !== 200 ? res.statusCode : errorTypes[error.name] || error.statusCode || 500;
+
+  res.status(statusCode);
+
+  res.json({
+    success: false,
+    error: {
+      code: error.code || getDefaultErrorCode(error, statusCode),
+      message: errorMessages[error.name] || error.message || 'Internal server error',
+      ...(process.env.NODE_ENV !== 'production' && {
+        stack: error.stack,
+      }),
+    },
+  });
+};
+
+function getDefaultErrorCode(error, statusCode) {
+  if (error.name === 'ZodError') {
+    return 'VALIDATION_ERROR';
+  }
+
+  if (statusCode === 401) {
+    return 'UNAUTHORIZED';
+  }
+
+  if (statusCode === 403) {
+    return 'FORBIDDEN';
+  }
+
+  if (statusCode === 404) {
+    return 'NOT_FOUND';
+  }
+
+  if (statusCode === 409) {
+    return 'CONFLICT';
+  }
+
+  if (statusCode === 422) {
+    return 'VALIDATION_ERROR';
+  }
+
+  return 'INTERNAL_SERVER_ERROR';
+}

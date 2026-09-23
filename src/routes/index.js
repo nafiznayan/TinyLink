@@ -1,5 +1,5 @@
 import { Router } from "express";
-
+import authRoutes from "../modules/auth/auth-routes.js";
 const router = Router();
 
 router.get("/", (req, res) => {
@@ -15,5 +15,6 @@ router.get("/health", (req, res) => {
     message: "TinyLink API is healthy",
   });
 });
+router.use("/auth", authRoutes);
 
 export default router;

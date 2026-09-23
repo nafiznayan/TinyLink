@@ -12,7 +12,7 @@ async function startServer() {
     console.log("Database connected");
 
     server = app.listen(PORT, () => {
-      console.log(`TinyLink server started at http://localhost:${PORT}`);
+      console.log(`TinyLink server started at http://localhost:${PORT}/api/v1`);
     });
   } catch (error) {
     console.error("Failed to connect to database:", error);

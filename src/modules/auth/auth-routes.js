@@ -1,0 +1,31 @@
+import { Router } from 'express';
+
+import { register, login, getMe, logout } from './auth-controller.js';
+import { UserSignUp, UserSignIn } from './auth-validation.js';
+
+import { requestValidator } from '../../common/middleware/requestValidator.js';
+import checkAuth from '../../common/middleware/checkAuth.js';
+
+const router = Router();
+
+router.post(
+  '/register',
+  requestValidator({
+    body: UserSignUp,
+  }),
+  register
+);
+
+router.post(
+  '/login',
+  requestValidator({
+    body: UserSignIn,
+  }),
+  login
+);
+
+router.post('/logout', logout);
+
+router.get('/me', checkAuth(), getMe);
+
+export default router;

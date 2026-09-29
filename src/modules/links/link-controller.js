@@ -4,6 +4,7 @@ import {
   getLinkById as getLinkByIdService,
   updateLink as updateLinkService,
   deleteLink as deleteLinkService,
+  getLinkAnalytics as getLinkAnalyticsService,
 } from './link-service.js';
 
 // Create a new link
@@ -106,6 +107,27 @@ export const deleteLink = async (req, res, next) => {
       success: true,
       data: null,
       message: 'Link deleted successfully',
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Get analytics for a specific link
+export const getAnalytics = async (req, res, next) => {
+  try {
+    const { page, limit } = req.validated.query;
+
+    const analytics = await getLinkAnalyticsService({
+      userId: req.user.userId,
+      linkId: req.params.id,
+      page,
+      limit,
+    });
+
+    res.status(200).json({
+      success: true,
+      data: analytics,
     });
   } catch (error) {
     next(error);

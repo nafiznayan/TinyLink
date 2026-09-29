@@ -198,3 +198,49 @@ export const deleteLink = async ({ userId, linkId }) => {
     },
   });
 };
+
+// Get link analytics
+export const getLinkAnalytics = async ({ userId, linkId, page, limit }) => {
+  const link = await prisma.link.findFirst({
+    where: {
+      id: linkId,
+      userId,
+    },
+  });
+
+  if (!link) {
+    throw createHttpError(404, 'Link not found');
+  }
+
+  const skip = (page - 1) * limit;
+
+  const [clicks, totalClicks] = await prisma.$transaction([
+    prisma.click.findMany({
+      where: {
+        linkId,
+      },
+      orderBy: {
+        clickedAt: 'desc',
+      },
+      skip,
+      take: limit,
+    }),
+
+    prisma.click.count({
+      where: {
+        linkId,
+      },
+    }),
+  ]);
+
+  return {
+    totalClicks,
+    clicks,
+    pagination: {
+      page,
+      limit,
+      total: totalClicks,
+      totalPages: Math.ceil(totalClicks / limit),
+    },
+  };
+};

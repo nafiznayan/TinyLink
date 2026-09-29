@@ -10,6 +10,7 @@ import {
   getLinkById,
   updateLink,
   deleteLink,
+  getAnalytics,
 } from './link-controller.js';
 
 const router = Router();
@@ -58,6 +59,16 @@ router.delete(
     params: LinkId,
   }),
   deleteLink
+);
+
+router.get(
+  '/:id/analytics',
+  checkAuth(),
+  requestValidator({
+    params: LinkId,
+    query: ListLinks,
+  }),
+  getAnalytics
 );
 
 export default router;

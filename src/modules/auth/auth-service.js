@@ -1,6 +1,6 @@
 import bcrypt from 'bcrypt';
 import createHttpError from 'http-errors';
-import { signToken } from '../../common/utils/jwtUtils.js';
+import { signToken } from '../../common/utils/jwt-utils.js';
 
 import prisma from '../../config/database.js';
 

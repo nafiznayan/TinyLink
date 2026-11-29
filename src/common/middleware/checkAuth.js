@@ -1,5 +1,5 @@
 import createHTTPError from 'http-errors';
-import { verifyToken } from '../utils/jwtUtils.js';
+import { verifyToken } from '../utils/jwt-utils.js';
 
 const checkAuth = types => {
   return async (req, res, next) => {

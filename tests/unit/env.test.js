@@ -1,0 +1,118 @@
+import { spawnSync } from 'node:child_process';
+import os from 'node:os';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { describe, expect, it } from 'vitest';
+
+import { formatEnvIssues, parseEnv } from '../../src/config/env.js';
+
+const VALID = {
+  DATABASE_URL: 'postgresql://user:pass@localhost:5433/tinylink_test',
+  COOKIE_SECRET: 'x'.repeat(32),
+};
+
+const variablesIn = result => result.issues.map(issue => issue.variable);
+
+describe('parseEnv', () => {
+  it('AC-6: missing COOKIE_SECRET is reported by name', () => {
+    const result = parseEnv({ DATABASE_URL: VALID.DATABASE_URL });
+
+    expect(result.ok).toBe(false);
+    expect(variablesIn(result)).toEqual(['COOKIE_SECRET']);
+  });
+
+  it('AC-7: COOKIE_SECRET shorter than 32 characters is rejected', () => {
+    const result = parseEnv({ ...VALID, COOKIE_SECRET: 'x'.repeat(31) });
+
+    expect(result.ok).toBe(false);
+    expect(variablesIn(result)).toEqual(['COOKIE_SECRET']);
+  });
+
+  it('AC-7: COOKIE_SECRET of exactly 32 characters is accepted', () => {
+    expect(parseEnv(VALID).ok).toBe(true);
+  });
+
+  it('AC-8: every invalid variable is reported in one run', () => {
+    const result = parseEnv({
+      NODE_ENV: 'staging',
+      PORT: '99999',
+      DATABASE_URL: 'mysql://localhost/db',
+      COOKIE_SECRET: 'short',
+    });
+
+    expect(result.ok).toBe(false);
+    expect(variablesIn(result).sort()).toEqual(
+      ['COOKIE_SECRET', 'DATABASE_URL', 'NODE_ENV', 'PORT'].sort()
+    );
+  });
+
+  it.each([
+    ['DATABASE_URL', { ...VALID, DATABASE_URL: undefined }],
+    ['DATABASE_URL', { ...VALID, DATABASE_URL: 'mysql://localhost/db' }],
+    ['PORT', { ...VALID, PORT: '0' }],
+    ['PORT', { ...VALID, PORT: 'abc' }],
+    ['NODE_ENV', { ...VALID, NODE_ENV: 'prod' }],
+  ])('AC-8: rejects an invalid %s', (variable, source) => {
+    const result = parseEnv(source);
+
+    expect(result.ok).toBe(false);
+    expect(variablesIn(result)).toContain(variable);
+  });
+
+  it('AC-9: the error output never contains a variable value', () => {
+    const secrets = {
+      NODE_ENV: 'SECRET-NODE-ENV-VALUE',
+      PORT: 'SECRET-PORT-VALUE',
+      DATABASE_URL: 'mysql://SECRET-USER:SECRET-PASSWORD@SECRET-HOST/db',
+      COOKIE_SECRET: 'SECRET-SHORT',
+    };
+
+    const result = parseEnv(secrets);
+    const output = formatEnvIssues(result.issues);
+
+    expect(result.ok).toBe(false);
+    for (const value of Object.values(secrets)) expect(output).not.toContain(value);
+    expect(output).not.toMatch(/SECRET-/);
+  });
+
+  it('AC-10: NODE_ENV defaults to development and PORT to 3000', () => {
+    const result = parseEnv(VALID);
+
+    expect(result.ok).toBe(true);
+    expect(result.env).toEqual({
+      nodeEnv: 'development',
+      port: 3000,
+      databaseUrl: VALID.DATABASE_URL,
+      cookieSecret: VALID.COOKIE_SECRET,
+    });
+  });
+
+  it('AC-10: the returned config is frozen', () => {
+    const { env } = parseEnv(VALID);
+
+    expect(Object.isFrozen(env)).toBe(true);
+  });
+});
+
+describe('env.js at startup', () => {
+  it('AC-6: exits with code 1 and names COOKIE_SECRET when it is missing', () => {
+    const envModuleUrl = pathToFileURL(path.resolve('src/config/env.js')).href;
+
+    const child = spawnSync(process.execPath, ['-e', `import(${JSON.stringify(envModuleUrl)})`], {
+      encoding: 'utf8',
+      // A minimal environment. DOTENV_PATH points at a file that doesn't exist, otherwise
+      // `import 'dotenv/config'` would fill COOKIE_SECRET from the developer's real .env and this
+      // test would pass for the wrong reason.
+      env: {
+        PATH: process.env.PATH,
+        SystemRoot: process.env.SystemRoot,
+        DOTENV_PATH: path.join(os.tmpdir(), 'tinylink-nonexistent.env'),
+        DOTENV_QUIET: 'true',
+        DATABASE_URL: VALID.DATABASE_URL,
+      },
+    });
+
+    expect(child.status).toBe(1);
+    expect(child.stderr).toContain('COOKIE_SECRET');
+  });
+});

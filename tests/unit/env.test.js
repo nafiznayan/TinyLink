@@ -87,6 +87,25 @@ describe('parseEnv', () => {
     });
   });
 
+  it('AC-10: blank NODE_ENV and PORT (e.g. "PORT=" in .env) fall back to the defaults', () => {
+    const result = parseEnv({ ...VALID, NODE_ENV: '', PORT: '' });
+
+    expect(result.ok).toBe(true);
+    expect(result.env).toMatchObject({ nodeEnv: 'development', port: 3000 });
+  });
+
+  it('AC-6: a blank required variable is reported as missing', () => {
+    const result = parseEnv({ ...VALID, COOKIE_SECRET: '', DATABASE_URL: '' });
+
+    expect(result.ok).toBe(false);
+    expect(result.issues).toEqual(
+      expect.arrayContaining([
+        { variable: 'COOKIE_SECRET', message: 'is required' },
+        { variable: 'DATABASE_URL', message: 'is required' },
+      ])
+    );
+  });
+
   it('AC-10: the returned config is frozen', () => {
     const { env } = parseEnv(VALID);
 

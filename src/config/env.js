@@ -5,24 +5,36 @@
 import 'dotenv/config';
 import * as z from 'zod';
 
+// A blank line like `PORT=` in .env arrives as '' (not undefined). Treat it as "not set", so
+// defaults still apply and required variables report "is required".
+const blankAsUnset = schema => z.preprocess(value => (value === '' ? undefined : value), schema);
+
 // Error messages are fixed strings on purpose: they never echo the value, so secrets can't leak
 // into logs or CI output.
 const EnvSchema = z.object({
-  NODE_ENV: z
-    .enum(['development', 'test', 'production'], {
-      error: 'must be one of development, test, production',
-    })
-    .default('development'),
-  PORT: z.coerce
-    .number({ error: 'must be an integer' })
-    .int('must be an integer')
-    .min(1, 'must be between 1 and 65535')
-    .max(65535, 'must be between 1 and 65535')
-    .default(3000),
-  DATABASE_URL: z
-    .string({ error: 'is required' })
-    .regex(/^postgres(ql)?:\/\//, 'must start with postgresql:// or postgres://'),
-  COOKIE_SECRET: z.string({ error: 'is required' }).min(32, 'must be at least 32 characters'),
+  NODE_ENV: blankAsUnset(
+    z
+      .enum(['development', 'test', 'production'], {
+        error: 'must be one of development, test, production',
+      })
+      .default('development')
+  ),
+  PORT: blankAsUnset(
+    z.coerce
+      .number({ error: 'must be an integer' })
+      .int('must be an integer')
+      .min(1, 'must be between 1 and 65535')
+      .max(65535, 'must be between 1 and 65535')
+      .default(3000)
+  ),
+  DATABASE_URL: blankAsUnset(
+    z
+      .string({ error: 'is required' })
+      .regex(/^postgres(ql)?:\/\//, 'must start with postgresql:// or postgres://')
+  ),
+  COOKIE_SECRET: blankAsUnset(
+    z.string({ error: 'is required' }).min(32, 'must be at least 32 characters')
+  ),
 });
 
 /**

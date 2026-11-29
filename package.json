@@ -17,7 +17,7 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "db:migrate": "prisma migrate dev",
-    "db:test:prepare": "dotenv run -q -f .env.test -- prisma migrate deploy",
+    "db:test:prepare": "dotenv run -q --override -f .env.test -- prisma migrate deploy",
     "keys:generate": "node scripts/generate-keys.js",
     "check": "npm run lint && npm run format:check && npm test"
   },

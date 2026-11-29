@@ -120,18 +120,18 @@ script and migrated with `prisma migrate deploy`.
 
 ### npm scripts
 
-| Script            | Command                                            |
-| ----------------- | -------------------------------------------------- |
-| `lint`            | `eslint .`                                         |
-| `format`          | `prettier --write .`                               |
-| `format:check`    | `prettier --check .`                               |
-| `test`            | `vitest run`                                       |
-| `test:watch`      | `vitest`                                           |
-| `test:coverage`   | `vitest run --coverage`                            |
-| `db:migrate`      | `prisma migrate dev`                               |
-| `db:test:prepare` | `dotenv run -f .env.test -- prisma migrate deploy` |
-| `keys:generate`   | `node scripts/generate-keys.js`                    |
-| `check`           | `npm run lint && npm run format:check && npm test` |
+| Script            | Command                                                                            |
+| ----------------- | ---------------------------------------------------------------------------------- |
+| `lint`            | `eslint .`                                                                         |
+| `format`          | `prettier --write .`                                                               |
+| `format:check`    | `prettier --check .`                                                               |
+| `test`            | `vitest run`                                                                       |
+| `test:watch`      | `vitest`                                                                           |
+| `test:coverage`   | `vitest run --coverage`                                                            |
+| `db:migrate`      | `prisma migrate dev`                                                               |
+| `db:test:prepare` | `dotenv run --override -f .env.test -- prisma migrate deploy` (always the test DB) |
+| `keys:generate`   | `node scripts/generate-keys.js`                                                    |
+| `check`           | `npm run lint && npm run format:check && npm test`                                 |
 
 ## New dependencies
 

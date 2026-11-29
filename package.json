@@ -3,14 +3,27 @@
   "version": "1.0.0",
   "description": "Production-grade URL shortener built with Node.js, Express, and Prisma. It allows users to create short links for long URLs, track click statistics, and manage their links through a user-friendly interface.",
   "main": "index.js",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "dev": "nodemon src/server.js",
-    "start": "node src/server.js"
+    "start": "node src/server.js",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "db:migrate": "prisma migrate dev",
+    "db:test:prepare": "dotenv run -q --override -f .env.test -- prisma migrate deploy",
+    "keys:generate": "node scripts/generate-keys.js",
+    "check": "npm run lint && npm run format:check && npm test"
   },
   "keywords": [],
   "author": "Nafiz Bin Nayan",
   "license": "ISC",
-  "type": "module",
   "dependencies": {
     "@prisma/client": "^6.19.3",
     "bcrypt": "^6.0.0",
@@ -22,12 +35,18 @@
     "http-errors": "^2.0.1",
     "jsonwebtoken": "^9.0.3",
     "morgan": "^1.12.1",
-    "router": "^2.2.0",
     "zod": "^4.6.5"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@vitest/coverage-v8": "^5.1.2",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
+    "globals": "^17.14.0",
     "nodemon": "^3.1.14",
     "prettier": "3.9.8",
-    "prisma": "^6.12.0"
+    "prisma": "^6.19.3",
+    "supertest": "^7.3.2",
+    "vitest": "^5.1.2"
   }
 }

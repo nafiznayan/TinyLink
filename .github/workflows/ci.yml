@@ -1,0 +1,63 @@
+name: CI
+
+# Pushes to main + every pull request. (Running on every push as well would run PR commits twice.)
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Least privilege: CI only needs to read the code.
+permissions:
+  contents: read
+
+# A new push to the same branch cancels the run that's already in progress.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Lint, format, test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: tinylink
+          POSTGRES_PASSWORD: tinylink_password
+          POSTGRES_DB: tinylink_test
+        # Same host port as docker-compose, so the committed .env.test works unchanged.
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U tinylink -d tinylink_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - run: npx prisma generate
+
+      # Ephemeral keys for this run only. Never uploaded as an artifact.
+      - run: npm run keys:generate
+
+      # Separate steps (rather than `npm run check`) so each one shows its own status on the PR.
+      - name: Lint
+        run: npm run lint
+
+      - name: Format check
+        run: npm run format:check
+
+      - name: Tests (with coverage)
+        run: npm run test:coverage

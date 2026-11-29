@@ -1,0 +1,23 @@
+# Local Postgres for development and tests.
+# Host port 5433 (not 5432) so it never collides with a natively installed Postgres.
+# The init script only runs when the volume is empty; to re-run it: `docker compose down -v`.
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: tinylink
+      POSTGRES_PASSWORD: tinylink_password
+      POSTGRES_DB: tinylink
+    ports:
+      - '5433:5432'
+    volumes:
+      - tinylink-pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U tinylink -d tinylink']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  tinylink-pgdata:

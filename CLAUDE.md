@@ -10,7 +10,7 @@ The project is also a **learning project**: the owner is learning how a producti
 is built, step by step. When you make a non-obvious decision, explain the trade-off briefly.
 
 Development is **spec-driven**: every change starts as a spec in `.claude/specs/`. The roadmap
-and the findings backlog (F01–F23) live in `.claude/specs/README.md`.
+and the findings backlog (F01–F26) live in `.claude/specs/README.md`.
 
 ---
 
@@ -34,7 +34,7 @@ src/
     ├── <module>-service.js
     └── <module>-validation.js   (Zod schemas)
 prisma/schema.prisma, prisma/migrations/
-tests/helpers/, tests/unit/, tests/specs/<spec-name>*.test.js   (from spec 00)
+tests/helpers/, tests/unit/, tests/specs/<spec-name>*.test.js
 secretKeys/jwt-{private,public}.pem   (git-ignored, generated)
 .claude/specs/                specs + roadmap + findings backlog
 ```
@@ -63,7 +63,9 @@ secretKeys/jwt-{private,public}.pem   (git-ignored, generated)
 - Map Prisma errors in services (`P2002` unique → 409, `P2025` not found → 404)
 - Ownership: resource-by-id queries filter by `{ id, userId }` in the Prisma `where`
 - Never return the `password` field. Build a safe user object or omit it
-- Config only via `src/config/env.js`. Never read `process.env` elsewhere; never hardcode secrets
+- Config only via `src/config/env.js`. Never read `process.env` elsewhere; never hardcode secrets.
+  Exceptions (tooling outside the app): `vitest.config.js`, `tests/helpers/global-setup.js` (runs
+  before any app module), `scripts/`, and building env objects for child processes in tests
 - Responses: `{ success: true, data }` on success, `{ success: false, error: { code, message } }`
   on failure (spec 02 formalizes this)
 
@@ -74,7 +76,7 @@ secretKeys/jwt-{private,public}.pem   (git-ignored, generated)
 - **Express 5 only**, **PostgreSQL + Prisma only**. No second framework, DB, or ORM
 - **No new npm packages** unless the active spec lists them under "New dependencies"
 - Keep `package.json` and `package-lock.json` in sync (`npm install`, never edit the lockfile)
-- Node 24 LTS (once spec 00 lands; currently Node 20)
+- Node 24+ (`engines`), pinned to 26 in `.nvmrc`
 - Schema changes only via `npx prisma migrate dev --name <change>`. Never edit an applied migration
 
 ---
@@ -113,19 +115,23 @@ npm run dev                      # dev server (nodemon) on http://localhost:3000
 npm start                        # production start
 npx prisma migrate dev --name x  # create + apply a migration (dev DB)
 npx prisma studio                # browse the DB
-```
-
-Added by spec 00 (not available yet):
-
-```bash
-docker compose up -d             # local Postgres (dev + test databases)
-npm test                         # full test suite (Vitest, test DB)
+docker compose up -d             # Docker Postgres on localhost:5433 (dev `tinylink` + `tinylink_test`)
+npm test                         # full test suite (Vitest, test DB from .env.test)
 npx vitest run tests/specs/<spec-name>   # one spec's tests
 npx vitest run <path> -t "AC-3"  # one test by name
+npm run test:coverage            # tests + coverage report
 npm run lint / npm run format    # ESLint / Prettier
 npm run check                    # lint + format check + tests, the same as CI
+npm run db:test:prepare          # apply migrations to the test DB
 npm run keys:generate            # create the RS256 key pair in secretKeys/
 ```
+
+Notes:
+
+- The owner's dev DB is a native Postgres on **5432** (`.env`); tests always use Docker on **5433**.
+- Tests: helpers in `tests/helpers/` (`resetDb`, `createUser`, `loginAs`, `createLink`,
+  `resetLoginRateLimit`). Each test file gets a fresh module graph, so the in-memory login rate
+  limiter (20/15 min) resets per file; call `resetLoginRateLimit()` if a file logs in more often.
 
 ---
 

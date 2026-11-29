@@ -2,7 +2,7 @@
 
 | Field      | Value                           |
 | ---------- | ------------------------------- |
-| Status     | Draft                           |
+| Status     | Approved                        |
 | Created    | 2026-11-29                      |
 | Fixes      | F04, F18, F19, F20, F21         |
 | Depends on | —                               |
@@ -20,7 +20,8 @@ so later refactors can't silently break it.
 
 ## Goals
 
-1. `docker compose up -d` starts a local Postgres matching CI, with dev and test databases.
+1. `docker compose up -d` starts a local Postgres matching CI, with dev and test databases, on
+   host port **5433** (so it never collides with a native Postgres on 5432).
 2. `npm test` runs the whole suite against a real, isolated test database.
 3. Lint and format rules are enforced by tooling, not memory.
 4. Every push and PR runs lint, format check and tests in GitHub Actions.
@@ -69,15 +70,18 @@ script and migrated with `prisma migrate deploy`.
 
 ## Design decisions
 
-| Decision         | Chosen                                                                         | Alternatives                         | Why                                                                                                                                  |
-| ---------------- | ------------------------------------------------------------------------------ | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Node version     | **24 LTS**                                                                     | stay on 20                           | Node 20 reached end-of-life in April 2026 and gets no security patches                                                               |
-| Test runner      | **Vitest**                                                                     | Jest, `node:test`                    | Native ESM (this repo is `"type": "module"`); Jest still needs experimental flags for ESM                                            |
-| HTTP testing     | **Supertest** on the exported `app`                                            | real server + fetch                  | No ports, no startup races; `app.js` already exports `app` without `listen()`                                                        |
-| Test DB          | **Real Postgres**                                                              | mocking Prisma                       | Most risk is in queries, unique constraints and cascades. Mocks would hide exactly those bugs                                        |
-| Isolation        | **TRUNCATE before each test**, serial files                                    | transaction rollback, Testcontainers | Rollback fights the app's own `$transaction`s; Testcontainers is slow and heavy on Windows. Truncate is simple and fast at this size |
-| Lint             | **ESLint 9 flat config** + `@eslint/js` recommended + `eslint-config-prettier` | Biome                                | ESLint is the ecosystem standard; the prettier config stops lint and format from fighting                                            |
-| Test file layout | `tests/specs/<spec>.<area>.test.js`                                            | per-module folders                   | Matches the workflow: each spec's tests can be run alone (`/test-feature`)                                                           |
+| Decision         | Chosen                                                                          | Alternatives                         | Why                                                                                                                                  |
+| ---------------- | ------------------------------------------------------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Node version     | **≥24** (`engines`), `.nvmrc` = **26** (Active LTS)                             | stay on 20                           | Node 20 reached end-of-life in April 2026 and gets no security patches; 24 is still in maintenance LTS, so it's allowed              |
+| Local Postgres   | **Docker on host port 5433**                                                    | Docker on 5432, native only          | A native Postgres often already owns 5432; 5433 avoids the clash and CI maps the same port so `.env.test` works everywhere           |
+| Line endings     | **LF everywhere** via `.gitattributes`                                          | per-developer `core.autocrlf`        | Files were committed as CRLF; Linux CI + Prettier's `endOfLine: lf` would flag every file. A repo-level rule fixes it for everyone   |
+| Test runner      | **Vitest**                                                                      | Jest, `node:test`                    | Native ESM (this repo is `"type": "module"`); Jest still needs experimental flags for ESM                                            |
+| HTTP testing     | **Supertest** on the exported `app`                                             | real server + fetch                  | No ports, no startup races; `app.js` already exports `app` without `listen()`                                                        |
+| Test DB          | **Real Postgres**                                                               | mocking Prisma                       | Most risk is in queries, unique constraints and cascades. Mocks would hide exactly those bugs                                        |
+| Isolation        | **TRUNCATE before each test**, serial files                                     | transaction rollback, Testcontainers | Rollback fights the app's own `$transaction`s; Testcontainers is slow and heavy on Windows. Truncate is simple and fast at this size |
+| Lint             | **ESLint 10 flat config** + `@eslint/js` recommended + `eslint-config-prettier` | Biome                                | ESLint is the ecosystem standard; the prettier config stops lint and format from fighting                                            |
+| Prisma version   | **Stay on 6**, align CLI + client to `^6.19.3`                                  | upgrade to Prisma 7                  | 7 is a breaking major (driver adapters, new generator). That's its own change, tracked as F25                                        |
+| Test file layout | `tests/specs/<spec>.<area>.test.js`                                             | per-module folders                   | Matches the workflow: each spec's tests can be run alone (`/test-feature`)                                                           |
 
 ## Files to change
 
@@ -85,22 +89,27 @@ script and migrated with `prisma migrate deploy`.
 - `src/config/env.js`: Zod validation (R1, R2)
 - `src/modules/auth/auth-controller.js`, `src/common/errors/errorHandler.js`: use `env.nodeEnv` (R3)
 - `src/app.js`: remove the stray `//app.use('/tinyLink', redirect);` comment (F20)
-- `prisma.config.ts`: remove the commented-out block (F20)
-- `.prettierignore`: remove the foreign `sasthotech-hospital-backend-v1.js` entry (F19)
+- `prisma.config.ts`: remove the commented-out block and the `datasource` key (F20). The URL
+  stays in `schema.prisma`; keep `import 'dotenv/config'`, because Prisma stops loading `.env`
+  itself when a config file exists
+- `.prettierignore`: remove the foreign `sasthotech-hospital-backend-v1.js` entry; add `package-lock.json` (F19)
 - `.gitignore`: add `!.env.test` (`.claude/tmp/` and `.claude/settings.local.json` were added during workflow setup)
-- `.env.example`: document the `COOKIE_SECRET` length requirement
-- Every file in `src/`: a one-off Prettier pass, in its own `style:` commit (F19)
+- `.env.example`: Docker port 5433; document the `COOKIE_SECRET` length requirement + generator
+- Every tracked file: a one-off Prettier pass + LF normalization, in its own `style:` commit (F19)
 
 ## Files to create
 
-- `.nvmrc`: `24`
+- `.nvmrc`: `26`
+- `.gitattributes`: `* text=auto eol=lf`
 - `eslint.config.js`: flat config, Node globals, Prettier compatibility
 - `vitest.config.js`: `fileParallelism: false`, global setup, `.env.test` loading, coverage (v8)
-- `docker-compose.yml`: `postgres:17`, healthcheck, named volume, init script
+- `docker-compose.yml`: `postgres:17` on host port 5433, healthcheck, named volume, init script
 - `docker/postgres/init.sql`: creates `tinylink_test`
-- `.env.test`: throwaway values pointing at `tinylink_test` (committed, no real secrets)
-- `scripts/generate-keys.js`: R6
+- `.env.test`: throwaway values pointing at `localhost:5433/tinylink_test` (committed, no real secrets)
+- `scripts/generate-keys.js`: R6; `--out <dir>` overrides the target folder (used by its test)
+- `tests/helpers/test-db-guard.js`: `assertTestDatabaseUrl(url)` (R4)
 - `tests/helpers/global-setup.js`: `_test` guard (R4) + `prisma migrate deploy`
+- `tests/unit/test-db-guard.test.js` (AC-4), `tests/unit/generate-keys.test.js` (AC-5)
 - `tests/helpers/db.js`: `resetDb()` (R5), Prisma disconnect
 - `tests/helpers/factories.js`: `createUser()`, `loginAs()` (returns a cookie-carrying agent), `createLink()`
 - `tests/unit/env.test.js`, `tests/unit/short-code.test.js`
@@ -111,18 +120,18 @@ script and migrated with `prisma migrate deploy`.
 
 ### npm scripts
 
-| Script            | Command                                            |
-| ----------------- | -------------------------------------------------- |
-| `lint`            | `eslint .`                                         |
-| `format`          | `prettier --write .`                               |
-| `format:check`    | `prettier --check .`                               |
-| `test`            | `vitest run`                                       |
-| `test:watch`      | `vitest`                                           |
-| `test:coverage`   | `vitest run --coverage`                            |
-| `db:migrate`      | `prisma migrate dev`                               |
-| `db:test:prepare` | `prisma migrate deploy` with `.env.test` loaded    |
-| `keys:generate`   | `node scripts/generate-keys.js`                    |
-| `check`           | `npm run lint && npm run format:check && npm test` |
+| Script            | Command                                                                            |
+| ----------------- | ---------------------------------------------------------------------------------- |
+| `lint`            | `eslint .`                                                                         |
+| `format`          | `prettier --write .`                                                               |
+| `format:check`    | `prettier --check .`                                                               |
+| `test`            | `vitest run`                                                                       |
+| `test:watch`      | `vitest`                                                                           |
+| `test:coverage`   | `vitest run --coverage`                                                            |
+| `db:migrate`      | `prisma migrate dev`                                                               |
+| `db:test:prepare` | `dotenv run --override -f .env.test -- prisma migrate deploy` (always the test DB) |
+| `keys:generate`   | `node scripts/generate-keys.js`                                                    |
+| `check`           | `npm run lint && npm run format:check && npm test`                                 |
 
 ## New dependencies
 
@@ -137,7 +146,9 @@ All dev-only:
 | `globals`                | Node global variables for ESLint's flat config                    |
 | `eslint-config-prettier` | disables ESLint rules that conflict with Prettier                 |
 
-`dotenv` (already installed) loads `.env.test` in the Vitest config.
+`dotenv` (already installed) loads `.env.test` in the Vitest config, and its built-in CLI
+(`dotenv run`) loads it for `db:test:prepare`. `prisma` (already a devDependency) is bumped to
+match `@prisma/client`. `router` is removed.
 
 ## Rules for implementation
 
@@ -151,14 +162,17 @@ All dev-only:
   here. Where a test pins behavior a later spec will change, add
   `// changes in spec 01 (F02)`-style comments
 - The Prettier-only pass is its own commit, so real changes don't hide in a formatting diff
-- Commit order: tooling + config → `style:` Prettier pass → env validation → tests → CI → README.
-  Each commit leaves the repo working
+- No edits to existing `src/` files or `prisma.config.ts` before the `style:` commit (the format
+  hook rewrites whole files on edit)
+- Commit order: spec update → tooling + config → `style:` Prettier/LF pass → dead-code removal →
+  env validation → tests → CI → README. Each commit leaves the repo working
+- CI triggers on pushes to `main` and on pull requests (not every push, which would run PRs twice)
 
 ## Acceptance criteria
 
 **Tooling**
 
-- **AC-1:** Given a fresh clone with Docker and Node 24, when the README steps are followed, then `npm run dev` starts and `GET /api/v1/health` returns 200.
+- **AC-1:** Given a fresh clone with Docker and Node 24+, when the README steps are followed, then `npm run dev` starts and `GET /api/v1/health` returns 200.
 - **AC-2:** Given the repo, when `npm run lint` and `npm run format:check` run, then both exit 0.
 - **AC-3:** Given a pull request, when CI runs, then lint, format check and tests execute and the PR shows their status.
 - **AC-4** (R4): Given `DATABASE_URL` names a database without `_test`, when `npm test` runs, then it aborts before touching data.
@@ -204,7 +218,7 @@ All dev-only:
 
 ## Tests to write
 
-File(s): `tests/unit/env.test.js`, `tests/unit/short-code.test.js`,
+File(s): `tests/unit/{env,short-code,test-db-guard,generate-keys}.test.js`,
 `tests/specs/00-engineering-baseline.{auth,links,redirects}.test.js`
 
 ### Unit tests
@@ -217,10 +231,14 @@ File(s): `tests/unit/env.test.js`, `tests/unit/short-code.test.js`,
 | env schema                     | bad vars with distinctive values | the message contains none of the values | AC-9  |
 | env schema                     | minimal valid env                | defaults applied                        | AC-10 |
 | `generateShortCode`            | none / `12`                      | length 7 / 12, charset only             | AC-28 |
+| `assertTestDatabaseUrl`        | `…/tinylink`, `…/tinylink_test`  | throws / passes                         | AC-4  |
+| `generate-keys.js --out <tmp>` | run twice, then with `--force`   | 0, then 1 with files unchanged, then 0  | AC-5  |
 
 The env module exposes a pure `parseEnv(source)` function so it can be tested without
-`process.exit`. The exit itself is covered by one test that spawns
-`node -e "import('./src/config/env.js')"` with a bad env (AC-6).
+`process.exit`. The exit itself is covered by one test that spawns a child Node process importing
+`src/config/env.js` with a minimal env and `DOTENV_PATH` pointing at a nonexistent file.
+Otherwise `import 'dotenv/config'` would fill the missing variable from the real `.env` and the
+test would pass for the wrong reason (AC-6).
 
 ### Endpoint tests
 
@@ -236,7 +254,9 @@ As listed in AC-11 to AC-27: each checks the status code, the body shape, and th
 
 ## Rollout
 
-- Developers must use Node 24 and run `docker compose up -d`.
+- Developers must use Node 24+ (`.nvmrc`: 26) and run `docker compose up -d`. A developer with
+  a native Postgres on 5432 can keep their dev DB there; tests always use Docker on 5433.
+- The first `style:` commit rewrites line endings repo-wide; rebase any open branches after it.
 - `COOKIE_SECRET` must now be at least 32 characters. A shorter secret stops the app from
   starting (intended). Existing cookies signed with the old secret become invalid, so users
   log in again.
@@ -255,9 +275,13 @@ As listed in AC-11 to AC-27: each checks the status code, the body shape, and th
 
 ## Open questions
 
-- [ ] **Node 24.** You have Node 20.18 installed. OK to require 24 (`nvm install 24`)?
-- [ ] **`.env.test` committed?** It holds throwaway values only, so CI and teammates get the same
-      setup. Or keep it ignored and document copying it from `.env.example`?
-- [ ] **Pinned flawed behavior.** AC-14 (cookie attributes) and AC-15 (same message for both
-      cases, but different timing) will be changed by spec 01, which will update those tests on
-      purpose. Agree?
+All resolved 2026-11-29:
+
+- [x] **Node 24.** Yes, require Node 24+. The developer installed Node 26 (Active LTS since
+      October 2026), so `.nvmrc` pins 26 and `engines` allows `>=24`.
+- [x] **Postgres port** (found during planning). A native Postgres already owns 5432, so Docker
+      uses 5433 for dev + test databases; the developer's own dev DB stays on 5432.
+- [x] **`.env.test` committed?** Yes. It holds throwaway values only, so CI and new clones work
+      with no manual steps.
+- [x] **Pinned flawed behavior.** Agreed. Characterization tests pin today's behavior; spec 01
+      updates AC-14/AC-15 tests deliberately, so the behavior change is visible in its diff.

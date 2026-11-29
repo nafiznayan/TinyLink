@@ -1,3 +1,5 @@
+import env from '../../config/env.js';
+
 const errorTypes = {
   ValidationError: 422,
   ZodError: 422,
@@ -28,7 +30,7 @@ export const errorHandler = (error, req, res, next) => {
     error: {
       code: error.code || getDefaultErrorCode(error, statusCode),
       message: errorMessages[error.name] || error.message || 'Internal server error',
-      ...(process.env.NODE_ENV !== 'production' && {
+      ...(env.nodeEnv !== 'production' && {
         stack: error.stack,
       }),
     },

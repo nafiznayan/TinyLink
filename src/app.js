@@ -19,7 +19,6 @@ app.use(cookieParser(env.cookieSecret));
 app.use(morgan('dev'));
 
 app.use('/api/v1', router);
-//app.use('/tinyLink', redirect);
 app.use(notFoundError);
 app.use(errorHandler);
 

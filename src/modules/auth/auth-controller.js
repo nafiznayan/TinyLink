@@ -1,4 +1,5 @@
 import { registerUser, loginUser, getCurrentUser } from './auth-service.js';
+import env from '../../config/env.js';
 
 // Controller for user registration
 export const register = async (req, res, next) => {
@@ -40,8 +41,8 @@ export const login = async (req, res, next) => {
 
     res.cookie('token', token, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+      secure: env.nodeEnv === 'production',
+      sameSite: env.nodeEnv === 'production' ? 'none' : 'lax',
       signed: true,
       maxAge: 24 * 60 * 60 * 1000,
     });
@@ -86,8 +87,8 @@ export const logout = async (req, res, next) => {
   try {
     res.clearCookie('token', {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+      secure: env.nodeEnv === 'production',
+      sameSite: env.nodeEnv === 'production' ? 'none' : 'lax',
       signed: true,
     });
 

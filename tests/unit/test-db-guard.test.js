@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import env from '../../src/config/env.js';
 import { assertTestDatabaseUrl } from '../helpers/test-db-guard.js';
 
 describe('assertTestDatabaseUrl', () => {
@@ -24,6 +25,6 @@ describe('assertTestDatabaseUrl', () => {
   });
 
   it('AC-4: the database this test run uses is a test database', () => {
-    expect(() => assertTestDatabaseUrl(process.env.DATABASE_URL)).not.toThrow();
+    expect(() => assertTestDatabaseUrl(env.databaseUrl)).not.toThrow();
   });
 });

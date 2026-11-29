@@ -63,7 +63,9 @@ secretKeys/jwt-{private,public}.pem   (git-ignored, generated)
 - Map Prisma errors in services (`P2002` unique → 409, `P2025` not found → 404)
 - Ownership: resource-by-id queries filter by `{ id, userId }` in the Prisma `where`
 - Never return the `password` field. Build a safe user object or omit it
-- Config only via `src/config/env.js`. Never read `process.env` elsewhere; never hardcode secrets
+- Config only via `src/config/env.js`. Never read `process.env` elsewhere; never hardcode secrets.
+  Exceptions (tooling outside the app): `vitest.config.js`, `tests/helpers/global-setup.js` (runs
+  before any app module), `scripts/`, and building env objects for child processes in tests
 - Responses: `{ success: true, data }` on success, `{ success: false, error: { code, message } }`
   on failure (spec 02 formalizes this)
 

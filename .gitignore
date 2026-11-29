@@ -10,3 +10,6 @@ logs/
 .DS_Store
 /src/generated/prisma
 secretKeys/*
+# Claude Code
+.claude/tmp/
+.claude/settings.local.json

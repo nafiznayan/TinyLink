@@ -2,6 +2,7 @@ node_modules/
 .env
 .env.*
 !.env.example
+!.env.test
 
 coverage/
 dist/
@@ -10,6 +11,7 @@ logs/
 .DS_Store
 /src/generated/prisma
 secretKeys/*
+
 # Claude Code
 .claude/tmp/
 .claude/settings.local.json

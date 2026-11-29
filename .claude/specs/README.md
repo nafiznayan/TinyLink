@@ -27,18 +27,18 @@ Status lifecycle: `Draft` → `Approved` → `In Progress` → `Implemented` (or
 
 ## Roadmap
 
-| #   | Spec                                               | Status |
-| --- | -------------------------------------------------- | ------ |
-| 00  | [Engineering baseline](00-engineering-baseline.md) | Draft  |
-| 01  | Security hardening                                 | —      |
-| 02  | Error & response contract                          | —      |
-| 03  | OpenAPI contract                                   | —      |
-| 04  | Logging & health                                   | —      |
-| 05  | Root-level redirect                                | —      |
-| 06  | Analytics                                          | —      |
-| 07  | Sessions (refresh tokens)                          | —      |
-| 08  | Caching & distributed rate limits                  | —      |
-| 09  | Deployment                                         | —      |
+| #   | Spec                                               | Status   |
+| --- | -------------------------------------------------- | -------- |
+| 00  | [Engineering baseline](00-engineering-baseline.md) | Approved |
+| 01  | Security hardening                                 | —        |
+| 02  | Error & response contract                          | —        |
+| 03  | OpenAPI contract                                   | —        |
+| 04  | Logging & health                                   | —        |
+| 05  | Root-level redirect                                | —        |
+| 06  | Analytics                                          | —        |
+| 07  | Sessions (refresh tokens)                          | —        |
+| 08  | Caching & distributed rate limits                  | —        |
+| 09  | Deployment                                         | —        |
 
 The order is deliberate: tests before fixes (so every fix is proven), the response contract
 before new features (so they're built on it), and scale last (measure before you optimize).
@@ -74,3 +74,4 @@ From the initial review (2026-11-29). Each finding is assigned to the spec that 
 | F22 | `morgan('dev')` logging: unstructured, no request ID                        | Medium   | 04   |      |
 | F23 | `click.country` is never populated                                          | Low      | 06   |      |
 | F24 | Redundant `try/catch → next(error)` in every controller (Express 5 does it) | Low      | 02   |      |
+| F25 | Upgrade Prisma 6 → 7 (breaking major: driver adapters, new generator)       | Low      | —    |      |

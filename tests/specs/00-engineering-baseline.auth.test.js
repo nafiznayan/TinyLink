@@ -38,7 +38,6 @@ describe('POST /auth/register', () => {
   });
 
   it('AC-12: an already-used email → 409 and no second user', async () => {
-    // changes in spec 01 (F06): the check-then-create race will also map P2002 to 409
     await createUser({ email: 'ada@example.com' });
 
     const res = await request(app).post(`${API}/auth/register`).send(validSignUp);
@@ -80,13 +79,12 @@ describe('POST /auth/login', () => {
     const cookie = tokenCookie(res);
     expect(cookie).toMatch(/^token=s%3A/); // "s:" prefix = signed by cookie-parser
     expect(cookie).toMatch(/HttpOnly/);
-    // changes in spec 01 (F02): sameSite/secure strategy is revisited for CSRF
-    expect(cookie).toMatch(/SameSite=Lax/);
+    // Changed deliberately in spec 01 (F02): Lax → Strict as a CSRF defense.
+    expect(cookie).toMatch(/SameSite=Strict/);
     expect(cookie).not.toMatch(/Secure/);
   });
 
   it('AC-15: a wrong password and an unknown email get the same 401 message', async () => {
-    // changes in spec 01 (F12): responses also get equal timing (no user enumeration)
     const user = await createUser();
 
     const wrongPassword = await request(app)

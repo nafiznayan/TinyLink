@@ -21,6 +21,8 @@ export default defineConfig({
       provider: 'v8',
       include: ['src/**/*.js'],
       reporter: ['text', 'html', 'lcov'],
+      // A floor, not a target: CI fails if coverage drops below these. Raise them as coverage grows.
+      thresholds: { statements: 80, branches: 70, functions: 80, lines: 80 },
     },
   },
 });

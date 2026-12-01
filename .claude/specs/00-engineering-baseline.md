@@ -2,7 +2,7 @@
 
 | Field      | Value                           |
 | ---------- | ------------------------------- |
-| Status     | Approved                        |
+| Status     | Implemented                     |
 | Created    | 2026-11-29                      |
 | Fixes      | F04, F18, F19, F20, F21         |
 | Depends on | —                               |
@@ -264,14 +264,14 @@ As listed in AC-11 to AC-27: each checks the status code, the body shape, and th
 
 ## Definition of done
 
-- [ ] `npm run check` passes locally
-- [ ] CI is green on the PR
-- [ ] All 28 acceptance criteria have passing tests (AC-1 and AC-3 verified manually or by CI)
-- [ ] Following the README on a clean clone reaches a running API (AC-1)
-- [ ] `src/modules/analytics/` is gone, `router` is removed, Prisma versions match
-- [ ] `grep -r "process.env" src/` only matches `src/config/env.js`
-- [ ] CLAUDE.md "Commands" updated (the spec 00 block is no longer "not available yet")
-- [ ] F04, F18–F21 marked ✅ in `.claude/specs/README.md`
+- [x] `npm run check` passes locally
+- [x] CI is green on the PR
+- [x] All 28 acceptance criteria have passing tests (AC-1 and AC-3 verified manually or by CI)
+- [x] Following the README on a clean clone reaches a running API (AC-1)
+- [x] `src/modules/analytics/` is gone, `router` is removed, Prisma versions match
+- [x] `grep -r "process.env" src/` only matches `src/config/env.js`
+- [x] CLAUDE.md "Commands" updated (the spec 00 block is no longer "not available yet")
+- [x] F04, F18–F21 marked ✅ in `.claude/specs/README.md`
 
 ## Open questions
 

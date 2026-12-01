@@ -1,6 +1,17 @@
 import { registerUser, loginUser, getCurrentUser } from './auth-service.js';
 import env from '../../config/env.js';
 
+// One definition for setting and clearing the auth cookie, so the two can never drift apart.
+// SameSite=Strict: browsers never attach it to requests started by another site (CSRF defense).
+// Secure in production: only sent over HTTPS.
+const AUTH_COOKIE_OPTIONS = {
+  httpOnly: true,
+  signed: true,
+  sameSite: 'strict',
+  secure: env.nodeEnv === 'production',
+};
+const AUTH_COOKIE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+
 // Controller for user registration
 export const register = async (req, res, next) => {
   try {
@@ -39,13 +50,7 @@ export const login = async (req, res, next) => {
       password,
     });
 
-    res.cookie('token', token, {
-      httpOnly: true,
-      secure: env.nodeEnv === 'production',
-      sameSite: env.nodeEnv === 'production' ? 'none' : 'lax',
-      signed: true,
-      maxAge: 24 * 60 * 60 * 1000,
-    });
+    res.cookie('token', token, { ...AUTH_COOKIE_OPTIONS, maxAge: AUTH_COOKIE_MAX_AGE_MS });
 
     const safeUser = {
       id: user.id,
@@ -85,12 +90,8 @@ export const getMe = async (req, res, next) => {
 // Controller for user logout
 export const logout = async (req, res, next) => {
   try {
-    res.clearCookie('token', {
-      httpOnly: true,
-      secure: env.nodeEnv === 'production',
-      sameSite: env.nodeEnv === 'production' ? 'none' : 'lax',
-      signed: true,
-    });
+    // Must match the attributes used when setting it, or browsers won't clear it.
+    res.clearCookie('token', AUTH_COOKIE_OPTIONS);
 
     res.status(200).json({
       success: true,

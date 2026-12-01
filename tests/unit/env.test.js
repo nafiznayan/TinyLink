@@ -75,16 +75,40 @@ describe('parseEnv', () => {
     expect(output).not.toMatch(/SECRET-/);
   });
 
-  it('AC-10: NODE_ENV defaults to development and PORT to 3000', () => {
+  it('AC-10: NODE_ENV defaults to development, PORT to 3000, TRUST_PROXY_HOPS to 0', () => {
     const result = parseEnv(VALID);
 
     expect(result.ok).toBe(true);
+    // Changed deliberately in spec 01 (F07): the config gained trustProxyHops.
     expect(result.env).toEqual({
       nodeEnv: 'development',
       port: 3000,
       databaseUrl: VALID.DATABASE_URL,
       cookieSecret: VALID.COOKIE_SECRET,
+      trustProxyHops: 0,
     });
+  });
+
+  it.each(['-1', '11', '1.5', 'abc'])(
+    'AC-22 (spec 01): rejects TRUST_PROXY_HOPS=%s, naming the variable',
+    value => {
+      const result = parseEnv({ ...VALID, TRUST_PROXY_HOPS: value });
+
+      expect(result.ok).toBe(false);
+      expect(result.issues.map(issue => issue.variable)).toEqual(['TRUST_PROXY_HOPS']);
+    }
+  );
+
+  it.each([
+    ['0', 0],
+    ['1', 1],
+    ['10', 10],
+    ['', 0],
+  ])('AC-22 (spec 01): accepts TRUST_PROXY_HOPS=%j as %i', (value, expected) => {
+    const result = parseEnv({ ...VALID, TRUST_PROXY_HOPS: value });
+
+    expect(result.ok).toBe(true);
+    expect(result.env.trustProxyHops).toBe(expected);
   });
 
   it('AC-10: blank NODE_ENV and PORT (e.g. "PORT=" in .env) fall back to the defaults', () => {

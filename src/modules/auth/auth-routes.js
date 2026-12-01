@@ -5,11 +5,13 @@ import { UserSignUp, UserSignIn } from './auth-validation.js';
 
 import { requestValidator } from '../../common/middleware/requestValidator.js';
 import checkAuth from '../../common/middleware/checkAuth.js';
-import { authRateLimiter } from '../../common/middleware/rateLimiter.js';
+import { authRateLimiter, registerRateLimiter } from '../../common/middleware/rateLimiter.js';
+
 const router = Router();
 
 router.post(
   '/register',
+  registerRateLimiter,
   requestValidator({
     body: UserSignUp,
   }),

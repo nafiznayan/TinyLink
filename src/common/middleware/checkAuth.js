@@ -1,31 +1,23 @@
-import createHTTPError from 'http-errors';
+import createHttpError from 'http-errors';
+
 import { verifyToken } from '../utils/jwt-utils.js';
 
-const checkAuth = types => {
-  return async (req, res, next) => {
-    // console.log(req.url);
-    try {
-      let token = req.signedCookies.token;
+// Requires a valid auth cookie and exposes the caller as req.user = { userId }.
+// (Roles were removed in spec 01: nothing used them. Add them back with a spec when needed.)
+const checkAuth = () => async (req, res, next) => {
+  try {
+    const token = req.signedCookies.token;
 
-      if (!token) throw createHTTPError(401, 'Token is required');
+    if (!token) throw createHttpError(401, 'Token is required');
 
-      const { userId, role } = await verifyToken(token);
+    const { userId } = await verifyToken(token);
 
-      req.user = { userId, role };
+    req.user = { userId };
 
-      if (!types || !types.length) {
-        return next();
-      }
-
-      if (!types.includes(role)) {
-        throw createHTTPError(403, 'You are not authorized');
-      }
-
-      next();
-    } catch (error) {
-      next(error);
-    }
-  };
+    next();
+  } catch (error) {
+    next(error);
+  }
 };
 
 export default checkAuth;

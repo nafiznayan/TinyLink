@@ -35,6 +35,16 @@ const EnvSchema = z.object({
   COOKIE_SECRET: blankAsUnset(
     z.string({ error: 'is required' }).min(32, 'must be at least 32 characters')
   ),
+  // How many reverse proxies (load balancers) sit in front of the app. 0 = none: X-Forwarded-For
+  // is ignored, because otherwise any client could claim any IP and dodge rate limits.
+  TRUST_PROXY_HOPS: blankAsUnset(
+    z.coerce
+      .number({ error: 'must be an integer' })
+      .int('must be an integer')
+      .min(0, 'must be between 0 and 10')
+      .max(10, 'must be between 0 and 10')
+      .default(0)
+  ),
 });
 
 /**
@@ -63,6 +73,7 @@ export function parseEnv(source) {
       port: data.PORT,
       databaseUrl: data.DATABASE_URL,
       cookieSecret: data.COOKIE_SECRET,
+      trustProxyHops: data.TRUST_PROXY_HOPS,
     }),
   };
 }

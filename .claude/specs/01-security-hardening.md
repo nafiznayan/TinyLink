@@ -2,7 +2,7 @@
 
 | Field      | Value                                  |
 | ---------- | -------------------------------------- |
-| Status     | Approved                               |
+| Status     | In Progress                            |
 | Created    | 2026-12-01                             |
 | Fixes      | F01, F02, F03, F06, F07, F08, F12, F26 |
 | Depends on | 00-engineering-baseline                |
@@ -69,6 +69,7 @@ security gaps found in the initial review, each proven by a test that fails firs
 - `POST /api/v1/links`, `PATCH /api/v1/links/:id` **(changed)**: `originalUrl` must be an
   `http:` or `https:` URL with a host, at most 2048 characters. Otherwise **422**
   `{ "success": false, "error": { "code": "VALIDATION_ERROR", "message": "originalUrl: Must be an http or https URL" } }`
+  (or `"originalUrl: Must be at most 2048 characters"` for an over-long URL)
 - **Every state-changing request** (`POST`, `PUT`, `PATCH`, `DELETE`) **(changed)**: a browser
   request marked `Sec-Fetch-Site: cross-site` gets **403**
   `{ "success": false, "error": { "code": "FORBIDDEN", "message": "Cross-site request rejected" } }`.
@@ -85,7 +86,10 @@ No database changes.
 **Tokens (F01)**
 
 - **R1.** `verifyToken` accepts only tokens with `alg: RS256`, `iss: "tinylink"`, `aud: "tinylink-api"`,
-  and an unexpired `exp`. Anything else (HS256, `none`, wrong issuer or audience, expired, tampered) → 401.
+  and a **present**, unexpired `exp`. Anything else (HS256, RS384/RS512, `none`, wrong issuer or
+  audience, missing or past `exp`, tampered) → 401.
+  _Planning note:_ jsonwebtoken 9 already rejects HS256 and `none` for an RSA key, but today it
+  **accepts RS512 tokens and tokens with no `exp`**. Those two cases are the ones that fail first.
 - **R2.** `signToken` always signs with RS256, `iss` and `aud`; callers can't override the algorithm.
 
 **Cookies & CSRF (F02)**
@@ -157,8 +161,11 @@ No database changes.
 - `src/common/middleware/checkAuth.js`: remove the `types` parameter and role logic (R10)
 - `src/modules/links/link-validation.js`: shared `OriginalUrl` schema for create and update (R5)
 - `src/config/env.js`: add `TRUST_PROXY_HOPS` (R9)
-- `src/app.js`: `app.set('trust proxy', …)` before any middleware; mount the Fetch Metadata guard after `express.json` and before the router (R4, R9)
+- `src/app.js`: `app.set('trust proxy', …)` before any middleware; mount the Fetch Metadata guard
+  after `requestId` and **before** `express.json`, so cross-site bodies are never parsed (R4, R9)
 - `.env.example`: document `TRUST_PROXY_HOPS`
+- `.env.test`: `TRUST_PROXY_HOPS=0`, so a developer's `.env` can't change test behavior
+- `tests/unit/env.test.js`: AC-10 expects `trustProxyHops: 0` in the config object
 - `vitest.config.js`: coverage thresholds (R12)
 - `package.json` / `package-lock.json`: `npm audit fix` (R11)
 - `tests/specs/00-engineering-baseline.auth.test.js`: update AC-14 (`SameSite=Strict`) and remove the "changes in spec 01" comments now that the behavior has changed on purpose
@@ -193,7 +200,7 @@ within their current semver ranges.
 
 **Tokens**
 
-- **AC-1** (R1): Given a token signed with HS256 using the public key as the secret, when it's used on `/auth/me`, then 401.
+- **AC-1** (R1): Given a token signed with HS256 using the public key as the secret, or an RS512 token signed with our own private key (correct `iss`/`aud`), when it's used on `/auth/me`, then 401.
 - **AC-2** (R1): Given a token with `alg: none`, then 401.
 - **AC-3** (R1): Given an RS256 token from our key with the wrong `iss` or wrong `aud`, or no `iss`/`aud`, then 401.
 - **AC-4** (R1): Given an expired RS256 token, then 401.
@@ -233,11 +240,14 @@ within their current semver ranges.
 - **AC-23** (R10): `checkAuth` has no role logic; `req.user` is exactly `{ userId }` (unit test with a stub request).
 - **AC-24** (R11): `npm audit --omit=dev` lists no `zod`, `body-parser` or `ip-address` findings.
 - **AC-25** (R12): `vitest.config.js` declares the thresholds; `npm run test:coverage` passes at or above them.
-- **AC-26**: All spec 00 characterization tests still pass, except AC-14's `SameSite` assertion, which is updated deliberately.
+- **AC-26**: All spec 00 characterization tests still pass, except two deliberate updates: AC-14's `SameSite` assertion (now `Strict`) and `env.test.js` AC-10 (config gains `trustProxyHops: 0`).
+- **AC-27** (R1): Given an RS256 token from our key with correct `iss`/`aud` but **no `exp`**, then 401.
 
 ## Tests to write
 
-File(s): `tests/specs/01-security-hardening.{tokens,csrf,links,auth,proxy}.test.js`,
+File(s): `tests/specs/01-security-hardening.{tokens,csrf,production,links,auth,proxy,proxy-default}.test.js`
+(each env scenario in its own file, because `env.js` is validated once per module graph),
+`tests/helpers/tokens.js` (forged-token and signed-cookie builders),
 `tests/unit/{jwt-utils,check-auth}.test.js`
 
 ### Unit tests
@@ -294,7 +304,7 @@ Tests that need a different env (production cookies, proxy hops) import the app 
 ## Definition of done
 
 - [ ] Each of F01, F02, F03, F06, F07, F08, F12, F26 has a commit whose test failed before the fix
-- [ ] All 26 acceptance criteria have passing tests (AC-24, AC-25 verified by command)
+- [ ] All 27 acceptance criteria have passing tests (AC-24, AC-25 verified by command)
 - [ ] `npm run check` passes and `npm run test:coverage` meets the thresholds
 - [ ] `npm audit --omit=dev` shows only Prisma-7-dependent findings
 - [ ] `curl -X POST -H "Sec-Fetch-Site: cross-site" …/api/v1/auth/logout` → 403

@@ -30,7 +30,7 @@ Status lifecycle: `Draft` → `Approved` → `In Progress` → `Implemented` (or
 | #   | Spec                                               | Status      |
 | --- | -------------------------------------------------- | ----------- |
 | 00  | [Engineering baseline](00-engineering-baseline.md) | Implemented |
-| 01  | [Security hardening](01-security-hardening.md)     | Approved    |
+| 01  | [Security hardening](01-security-hardening.md)     | In Progress |
 | 02  | Error & response contract                          | —           |
 | 03  | OpenAPI contract                                   | —           |
 | 04  | Logging & health                                   | —           |

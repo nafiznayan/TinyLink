@@ -1,7 +1,16 @@
 import * as z from 'zod';
 
+// Where a short link may send people. Only http(s): javascript:, data: and file: URLs turn a
+// trusted short link into a script-injection or phishing vector. 2048 characters is the
+// practical limit many browsers and proxies support.
+const OriginalUrl = z
+  .string()
+  .trim()
+  .max(2048, 'Must be at most 2048 characters')
+  .pipe(z.url({ protocol: /^https?$/, error: 'Must be an http or https URL' }));
+
 export const CreateLink = z.object({
-  originalUrl: z.string().trim().url('Invalid URL'),
+  originalUrl: OriginalUrl,
 
   shortCode: z
     .string()
@@ -29,7 +38,7 @@ export const LinkId = z.object({
 
 export const UpdateLink = z
   .object({
-    originalUrl: z.string().trim().url('Invalid URL').optional(),
+    originalUrl: OriginalUrl.optional(),
 
     shortCode: z
       .string()

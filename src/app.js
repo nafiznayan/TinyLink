@@ -11,6 +11,10 @@ import env from './config/env.js';
 
 const app = express();
 
+// Must come first: it decides what req.ip means for the rate limiters and click logs.
+// With N proxies in front, Express takes the client IP from the Nth-from-last X-Forwarded-For entry.
+app.set('trust proxy', env.trustProxyHops > 0 ? env.trustProxyHops : false);
+
 app.use(helmet());
 app.use(requestId);
 // Before body parsing: cross-site writes are rejected without reading their bodies.

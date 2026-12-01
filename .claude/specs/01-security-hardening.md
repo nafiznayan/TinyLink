@@ -2,7 +2,7 @@
 
 | Field      | Value                                  |
 | ---------- | -------------------------------------- |
-| Status     | In Progress                            |
+| Status     | Implemented                            |
 | Created    | 2026-12-01                             |
 | Fixes      | F01, F02, F03, F06, F07, F08, F12, F26 |
 | Depends on | 00-engineering-baseline                |

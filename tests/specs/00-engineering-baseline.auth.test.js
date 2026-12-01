@@ -80,8 +80,8 @@ describe('POST /auth/login', () => {
     const cookie = tokenCookie(res);
     expect(cookie).toMatch(/^token=s%3A/); // "s:" prefix = signed by cookie-parser
     expect(cookie).toMatch(/HttpOnly/);
-    // changes in spec 01 (F02): sameSite/secure strategy is revisited for CSRF
-    expect(cookie).toMatch(/SameSite=Lax/);
+    // Changed deliberately in spec 01 (F02): Lax → Strict as a CSRF defense.
+    expect(cookie).toMatch(/SameSite=Strict/);
     expect(cookie).not.toMatch(/Secure/);
   });
 

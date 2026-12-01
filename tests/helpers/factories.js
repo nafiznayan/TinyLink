@@ -9,13 +9,15 @@ import bcrypt from 'bcrypt';
 import request from 'supertest';
 
 import app from '../../src/app.js';
-import { authRateLimiter } from '../../src/common/middleware/rateLimiter.js';
+import { authRateLimiter, registerRateLimiter } from '../../src/common/middleware/rateLimiter.js';
 import { generateShortCode } from '../../src/common/utils/short-code.js';
 import { prisma } from './db.js';
 
 // Supertest connects over loopback; express-rate-limit keys IPv4-mapped "::ffff:127.0.0.1" as "127.0.0.1".
+// Resets both auth limiters (login and register) for the test client.
 export async function resetLoginRateLimit() {
   await authRateLimiter.resetKey('127.0.0.1');
+  await registerRateLimiter.resetKey('127.0.0.1');
 }
 
 export const API = '/api/v1';

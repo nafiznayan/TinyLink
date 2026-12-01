@@ -85,7 +85,6 @@ describe('POST /auth/login', () => {
   });
 
   it('AC-15: a wrong password and an unknown email get the same 401 message', async () => {
-    // changes in spec 01 (F12): responses also get equal timing (no user enumeration)
     const user = await createUser();
 
     const wrongPassword = await request(app)

@@ -4,28 +4,27 @@ import { signToken } from '../../common/utils/jwt-utils.js';
 
 import prisma from '../../config/database.js';
 
+// The database's unique constraint on email is the only race-free duplicate check: a "find, then
+// create" pre-check lets two simultaneous sign-ups both pass the find. So we just try to create
+// and translate the constraint violation (Prisma P2002) into a 409.
 export const registerUser = async ({ name, email, password }) => {
-  const existingUser = await prisma.user.findUnique({
-    where: {
-      email,
-    },
-  });
-
-  if (existingUser) {
-    throw createHttpError(409, 'Email is already registered');
-  }
-
   const passwordHash = await bcrypt.hash(password, 12);
 
-  const user = await prisma.user.create({
-    data: {
-      name,
-      email,
-      password: passwordHash,
-    },
-  });
+  try {
+    return await prisma.user.create({
+      data: {
+        name,
+        email,
+        password: passwordHash,
+      },
+    });
+  } catch (error) {
+    if (error.code === 'P2002' && error.meta?.target?.includes('email')) {
+      throw createHttpError(409, 'Email is already registered');
+    }
 
-  return user;
+    throw error;
+  }
 };
 
 export const loginUser = async ({ email, password }) => {

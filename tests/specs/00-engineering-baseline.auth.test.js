@@ -38,7 +38,6 @@ describe('POST /auth/register', () => {
   });
 
   it('AC-12: an already-used email → 409 and no second user', async () => {
-    // changes in spec 01 (F06): the check-then-create race will also map P2002 to 409
     await createUser({ email: 'ada@example.com' });
 
     const res = await request(app).post(`${API}/auth/register`).send(validSignUp);

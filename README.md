@@ -37,6 +37,21 @@ curl http://localhost:3000/api/v1/health
 
 If any variable in `.env` is missing or invalid, the app refuses to start and lists every problem.
 
+### Configuration
+
+| Variable           | Required | Default       | Notes                                                       |
+| ------------------ | -------- | ------------- | ----------------------------------------------------------- |
+| `DATABASE_URL`     | yes      |               | `postgresql://…`                                            |
+| `COOKIE_SECRET`    | yes      |               | At least 32 characters; signs the auth cookie               |
+| `NODE_ENV`         | no       | `development` | `development`, `test` or `production`                       |
+| `PORT`             | no       | `3000`        |                                                             |
+| `TRUST_PROXY_HOPS` | no       | `0`           | Number of proxies/load balancers in front of the app (0–10) |
+
+**Choosing `TRUST_PROXY_HOPS`:** leave it at `0` if clients connect straight to the app. Behind one
+load balancer (most hosting platforms), set `1`. It decides which `X-Forwarded-For` entry is the
+real client IP, which the rate limiters and click logs rely on. Setting it **higher** than the real
+number of proxies lets clients spoof their IP and dodge rate limits.
+
 ## Scripts
 
 | Command                   | What it does                                                    |

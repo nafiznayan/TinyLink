@@ -130,20 +130,26 @@ Notes:
 
 - The owner's dev DB is a native Postgres on **5432** (`.env`); tests always use Docker on **5433**.
 - Tests: helpers in `tests/helpers/` (`resetDb`, `createUser`, `loginAs`, `createLink`,
-  `resetLoginRateLimit`). Each test file gets a fresh module graph, so the in-memory login rate
-  limiter (20/15 min) resets per file; call `resetLoginRateLimit()` if a file logs in more often.
+  `resetLoginRateLimit`). Each test file gets a fresh module graph, so the in-memory rate
+  limiters (login 20/15 min, register 20/hour) reset per file; call `resetLoginRateLimit()` (resets
+  both) if a file logs in or registers more often.
+- Tests that need a different env (`NODE_ENV=production`, `TRUST_PROXY_HOPS`) live in their own
+  file: `vi.stubEnv` → `vi.resetModules()` → dynamic imports only (see
+  `tests/specs/01-security-hardening.production.test.js`). `env.js` is validated once per module graph.
+- Forged-token helpers for security tests: `tests/helpers/tokens.js`.
 
 ---
 
 ## Implemented endpoints
 
-All paths are prefixed with `/api/v1`.
+All paths are prefixed with `/api/v1`. Every `POST`/`PUT`/`PATCH`/`DELETE` with
+`Sec-Fetch-Site: cross-site` is rejected with 403 (`fetchMetadataGuard`, spec 01).
 
 | Endpoint                   | Auth          | Status                                     |
 | -------------------------- | ------------- | ------------------------------------------ |
 | `GET /`                    | public        | Implemented                                |
 | `GET /health`              | public        | Implemented (DB check comes in spec 04)    |
-| `POST /auth/register`      | public        | Implemented                                |
+| `POST /auth/register`      | public        | Implemented (rate limited 20/hour)         |
 | `POST /auth/login`         | public        | Implemented (rate limited)                 |
 | `POST /auth/logout`        | public        | Implemented                                |
 | `GET /auth/me`             | authenticated | Implemented                                |
